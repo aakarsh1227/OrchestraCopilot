@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Copilot Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col">
+
+    <header class="border-b border-slate-800 bg-slate-900/50 backdrop-blur px-8 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="h-3 w-3 rounded-full bg-indigo-500 animate-pulse"></div>
+            <h1 class="text-lg font-bold tracking-tight text-white">Enterprise AI Copilot Engine</h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="text-xs bg-slate-800 px-3 py-1.5 rounded-md text-slate-400">User: <strong class="text-slate-200">emp_101</strong></span>
+            <div id="ws-status" class="text-xs font-semibold px-3 py-1.5 rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                WebSocket: Offline
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 p-6 max-w-7xl w-full mx-auto">
+        
+        <div class="lg:col-span-2 flex flex-col bg-slate-900/60 border border-slate-800 rounded-xl p-6 shadow-xl backdrop-blur">
+            <h2 class="text-xl font-bold text-white mb-2">Internal Support Chat</h2>
+            <p class="text-slate-400 text-sm mb-6">Ask policy questions, query internal protocols, or seamlessly report hardware issues.</p>
+            
+            <div id="chat-box" class="flex-1 min-h-[300px] overflow-y-auto space-y-4 mb-4 p-4 bg-slate-950/50 border border-slate-800/80 rounded-lg">
+                <div class="flex gap-3 max-w-[85%]">
+                    <div class="h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold text-white shadow-md">AI</div>
+                    <div class="bg-slate-800/80 text-slate-200 px-4 py-3 rounded-xl rounded-tl-none text-sm leading-relaxed border border-slate-700/30">
+                        Hello! I am connected to the company knowledge base. How can I assist you with HR policies, reimbursements, or IT service ticketing today?
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <input type="text" id="user-msg" onkeypress="handleKeyPress(event)"
+                       class="flex-1 bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-lg px-4 py-3 text-sm text-slate-200 placeholder-slate-500 outline-none transition-all"
+                       placeholder="Type your company query here (e.g., 'What is our gym policy?' or 'My laptop display broke')...">
+                <button onclick="sendMessage()" 
+                        class="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-3 rounded-lg text-sm shadow-lg shadow-indigo-600/10 transition-all active:scale-[0.98] cursor-pointer">
+                    Send Message
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-col gap-6">
+            
+            <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-5 shadow-xl backdrop-blur">
+                <h3 class="text-sm font-semibold tracking-wide text-slate-400 uppercase mb-4">Live System Metrics</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                        <span class="text-xs text-slate-500 block mb-1">User Sessions</span>
+                        <span class="text-2xl font-bold text-white">1 Active</span>
+                    </div>
+                    <div class="bg-slate-950 p-4 rounded-lg border border-slate-800">
+                        <span class="text-xs text-slate-500 block mb-1">Total Generated Tickets</span>
+                        <span id="ticket-count" class="text-2xl font-bold text-emerald-400">#2</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 flex flex-col bg-slate-900/60 border border-slate-800 rounded-xl p-5 shadow-xl backdrop-blur min-h-[250px]">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-semibold tracking-wide text-slate-400 uppercase">Async Ticket Streams</h3>
+                    <span class="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></span>
+                </div>
+                <div id="ws-logs" class="flex-1 bg-slate-950 font-mono text-xs text-emerald-400/90 p-4 rounded-lg border border-slate-800 overflow-y-auto space-y-2 leading-relaxed">
+                    <div class="text-slate-500 italic">[System Status]: Ready and listening for socket infrastructure updates...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const userId = "emp_101";
+        const ws = new WebSocket(`ws://127.0.0.1:8001/ws/tickets/${userId}`);
+        const chatBox = document.getElementById('chat-box');
+        const wsLogs = document.getElementById('ws-logs');
+
+        ws.onopen = () => {
+            const statusBadge = document.getElementById('ws-status');
+            statusBadge.innerText = "WebSocket: Live";
+            statusBadge.className = "text-xs font-semibold px-3 py-1.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+        };
+
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            wsLogs.innerHTML += `
+                <div class="p-2 rounded bg-emerald-500/5 border border-emerald-500/10 mt-1">
+                    <span class="text-emerald-500 font-bold">[EVENT]</span> ${data.event}<br>
+                    <span class="text-slate-400">ID:</span> #${data.ticket_id} | <span class="text-slate-400">Status:</span> <span class="text-amber-400">${data.status}</span>
+                </div>`;
+            document.getElementById('ticket-count').innerText = `#${data.ticket_id}`;
+            wsLogs.scrollTop = wsLogs.scrollHeight;
+        };
+
+        ws.onclose = () => {
+            const statusBadge = document.getElementById('ws-status');
+            statusBadge.innerText = "WebSocket: Offline";
+            statusBadge.className = "text-xs font-semibold px-3 py-1.5 rounded-md bg-rose-500/10 text-rose-400 border border-rose-500/20";
+        };
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') sendMessage();
+        }
+
+        async function sendMessage() {
+            const inputElement = document.getElementById('user-msg');
+            const msg = inputElement.value.trim();
+            if (!msg) return;
+
+            // Render User Input Message instantly
+            chatBox.innerHTML += `
+                <div class="flex gap-3 max-w-[85%] ml-auto justify-end">
+                    <div class="bg-indigo-600 text-white px-4 py-3 rounded-xl rounded-tr-none text-sm leading-relaxed shadow-md">
+                        ${msg}
+                    </div>
+                </div>`;
+            
+            inputElement.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            // Render Interim Pending State
+            const loadingId = 'loading-' + Date.now();
+            chatBox.innerHTML += `
+                <div id="${loadingId}" class="flex gap-3 max-w-[85%] animate-pulse">
+                    <div class="h-8 w-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-slate-400">AI</div>
+                    <div class="bg-slate-800 text-slate-400 px-4 py-3 rounded-xl rounded-tl-none text-sm">
+                        Streaming via LangGraph workflows...
+                    </div>
+                </div>`;
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch('http://127.0.0.1:8001/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, message: msg })
+                });
+                const data = await response.json();
+                
+                // Remove placeholder loader
+                document.getElementById(loadingId).remove();
+
+                // Append Real Response from Orchestrator Node
+                chatBox.innerHTML += `
+                    <div class="flex gap-3 max-w-[85%]">
+                        <div class="h-8 w-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold text-white shadow-md">AI</div>
+                        <div class="bg-slate-800/80 text-slate-200 px-4 py-3 rounded-xl rounded-tl-none text-sm leading-relaxed border border-slate-700/30 whitespace-pre-line">
+                            ${data.response}
+                        </div>
+                    </div>`;
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                chatBox.innerHTML += `<div class="text-rose-400 text-xs text-center">Network connectivity interruption occurred.</div>`;
+            }
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>

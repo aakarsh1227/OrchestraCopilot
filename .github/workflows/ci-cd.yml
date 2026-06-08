@@ -1,0 +1,56 @@
+name: Enterprise Copilot CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  continuous-integration:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out code repository
+      uses: actions/checkout@v3
+
+    - name: Initialize Python Runtime Environment
+      uses: actions/setup-python@v4
+      with:
+        python-backend-version: '3.11'
+
+    - name: Install Project Dependency Libraries
+      run: |
+        python -m pip install --upgrade pip
+        pip install flake8
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+    - name: Run Code Linting & Syntax Scans (Flake8 Verification)
+      run: |
+        # Stop build execution if syntax errors or undefined names are flagged
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        # Exit comfortably on standard warning highlights
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+
+  continuous-deployment:
+    needs: continuous-integration
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+    - name: Check out code repository
+      uses: actions/checkout@v3
+
+    - name: Set up Docker Buildx
+      uses: actions/setup-buildx-action@v2
+
+    - name: Log in to Docker Hub Registry
+      uses: actions/docker/login-action@v2
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Build Production Image and Push to Docker Hub
+      uses: actions/docker/build-push-action@v4
+      with:
+        context: .
+        push: true
+        tags: ${{ secrets.DOCKERHUB_USERNAME }}/enterprise-copilot:latest

@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: copilot-app
+spec:
+  replicas: 2 # Demonstrates your understanding of high-availability horizontal scaling
+  selector:
+    matchLabels:
+      app: copilot-app
+  template:
+    metadata:
+      labels:
+        app: copilot-app
+    spec:
+      containers:
+      - name: app
+        image: yourdockerhubusername/enterprise-copilot:latest # Built during CI/CD pipeline
+        ports:
+        - containerPort: 8000
+        env:
+        - name: HUGGINGFACEHUB_API_TOKEN
+          value: "hf_your_actual_free_token_here"
+        - name: DATABASE_URL
+          value: "postgresql://admin:secretpassword@postgres:5432/copilot_db"
+        - name: REDIS_HOST
+          value: "redis"
+        - name: QDRANT_HOST
+          value: "http://qdrant:6333"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: copilot-app-service
+spec:
+  type: LoadBalancer # Exposes the application ports to the public cloud
+  ports:
+  - port: 8001
+    targetPort: 8000
+  selector:
+    app: copilot-app

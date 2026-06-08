@@ -1,0 +1,19 @@
+cat << 'EOF' > .gitignore
+# Virtual Environment
+venv/
+/venv/
+
+# Credentials & Config
+.env
+/.env
+
+# Python Cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# IDE/System files
+.vscode/
+.idea/
+.DS_Store
+EOF
